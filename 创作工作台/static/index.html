@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="workbench-token" content="__TOKEN__">
+<title>帧间 创作工作台</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="masthead">
+    <span class="brand">帧间</span>
+    <h1 id="project-title">一封未拆的信</h1>
+    <span id="version" class="draft-no"></span>
+  </div>
+  <nav class="top-actions" aria-label="工作台设置">
+    <button id="preferences-open" class="quiet">创作偏好</button>
+    <button id="config-open" class="quiet">DeepSeek <span id="connection-state">未连接</span></button>
+    <button id="export" class="quiet">导出正式稿</button>
+  </nav>
+</header>
+
+<main class="desk">
+  <aside class="index" aria-label="项目">
+    <h2 class="side-title">镜头</h2>
+    <nav id="shots" class="shot-list" aria-label="镜头目录"></nav>
+    <button id="new-project" class="link">从新剧本开始</button>
+
+    <h2 class="side-title">不能改变的设定</h2>
+    <p id="constraints" class="side-text"></p>
+
+    <details class="side-details">
+      <summary>原始剧本</summary>
+      <p id="source" class="side-text"></p>
+    </details>
+
+    <p class="side-foot">只在本机保存。工作台交付文字，不生成图片或视频。</p>
+  </aside>
+
+  <section class="sheet-wrap" aria-label="正式稿">
+    <article class="sheet">
+      <header class="sheet-head">
+        <p id="shot-id" class="shot-code"></p>
+        <h2 id="shot-title" class="shot-name"></h2>
+        <span id="title-stamp" class="stamp" hidden>已锁定</span>
+      </header>
+      <div id="shot-content" class="sheet-body"></div>
+      <div id="selection-tools" class="selection-tools" role="toolbar" aria-label="选中文字后的操作" hidden>
+        <button data-selection="script">改写剧本</button>
+        <button data-selection="image">优化生图</button>
+        <button data-selection="video">优化视频</button>
+      </div>
+    </article>
+    <p class="sheet-note">选中稿件里的一段文字，可以直接针对它提修改。</p>
+    <details id="history" class="history">
+      <summary>保存记录</summary>
+      <div id="history-list"></div>
+    </details>
+  </section>
+
+  <aside class="assistant" aria-label="修改助手">
+    <h2 class="panel-title">修改助手</h2>
+    <p class="panel-intro">说出你想怎么改。助手先写一份修订稿，你确认后才会替换正式稿。</p>
+    <p id="connect-notice" class="notice">还没连接 DeepSeek。可以先浏览案例，填好 API Key 后才能生成。</p>
+
+    <div class="controls">
+      <label for="mode">这次做什么</label>
+      <select id="mode">
+        <option value="linked">联动修改（剧本和提示词一起改）</option>
+        <option value="script">修改剧本，同步受影响的内容</option>
+        <option value="image">只优化生图提示词</option>
+        <option value="video">只优化视频提示词</option>
+        <option value="storyboard">从原稿规划分镜</option>
+      </select>
+
+      <label for="scope">允许改哪个镜头</label>
+      <select id="scope"></select>
+
+      <fieldset id="field-locks" class="field-locks">
+        <legend>允许改哪些内容</legend>
+        <label><input type="checkbox" value="title" checked><span>标题</span></label>
+        <label><input type="checkbox" value="script" checked><span>剧本</span></label>
+        <label><input type="checkbox" value="image_prompt" checked><span>生图</span></label>
+        <label><input type="checkbox" value="video_prompt" checked><span>视频</span></label>
+      </fieldset>
+      <p id="lock-hint" class="lock-hint"></p>
+    </div>
+
+    <div id="chat" class="thread" aria-live="polite"></div>
+
+    <div class="composer">
+      <label class="sr-only" for="request">修改要求</label>
+      <textarea id="request" rows="4" placeholder="例如：让 S03 抬头的动作更慢，保留不拆信，其他镜头不动。"></textarea>
+      <div class="composer-row">
+        <button id="example" class="link">填入信件示例</button>
+        <button id="send" class="primary">生成修订稿</button>
+      </div>
+    </div>
+    <p class="fine">生成时会把剧本、设定、创作偏好和用到的写作方法发给 DeepSeek，按 API 用量计费。</p>
+
+    <div class="draft-head">
+      <h2 class="panel-title">修订稿</h2>
+      <button id="fresh" class="link">重新开始</button>
+    </div>
+    <div id="draft" class="draft-empty">还没有修订稿。正式稿不会被自动替换。</div>
+    <div id="draft-actions" class="draft-actions" hidden>
+      <button id="commit" class="primary">采用这份修订</button>
+      <button id="discard" class="quiet">放弃</button>
+    </div>
+
+    <details id="trace" class="trace">
+      <summary>运行记录 <span id="run-status">尚未运行</span></summary>
+      <ol id="events"></ol>
+    </details>
+  </aside>
+</main>
+
+<dialog id="preferences-dialog">
+  <form id="preferences-form">
+    <div class="dialog-head"><h2>我的创作偏好</h2><button type="button" class="close" data-close="preferences-dialog" aria-label="关闭">×</button></div>
+    <p>只记住你在这里写下的内容。这台电脑上的所有项目共用，重启后仍在。本次修改要求优先，项目设定不会被偏好改变。</p>
+    <label for="preferences-text">偏好内容（最多 2000 字）</label>
+    <textarea id="preferences-text" rows="7" maxlength="2000" placeholder="例如：情绪表达克制；提示词简洁，不堆砌细节；对白自然。"></textarea>
+    <p class="fine">保存后从下一次生成开始生效，并清空当前修订稿。删除后不再加载，已有作品和记录不会被改写。</p>
+    <p id="preferences-status" class="fine" aria-live="polite"></p>
+    <div class="dialog-actions"><button id="preferences-delete" type="button" class="danger">删除全部偏好</button><button type="submit" class="primary">保存偏好</button></div>
+  </form>
+</dialog>
+
+<dialog id="config-dialog">
+  <form id="config-form">
+    <div class="dialog-head"><h2>连接 DeepSeek</h2><button type="button" class="close" data-close="config-dialog" aria-label="关闭">×</button></div>
+    <p>密钥只保存在本机服务的内存里，关闭服务就清除，不写入项目、日志或浏览器。</p>
+    <label for="api-key">API Key</label>
+    <input id="api-key" type="password" autocomplete="off" placeholder="粘贴密钥，不要发到聊天里">
+    <label for="model">文字模型</label>
+    <select id="model"><option value="deepseek-flash">DeepSeek Flash</option><option value="deepseek-v4-pro">DeepSeek V4 Pro</option></select>
+    <p class="fine">这是文字模型，不生成视频。保存连接后，第一次生成时才会验证密钥是否可用。</p>
+    <div class="dialog-actions"><button id="clear-key" type="button" class="danger">清除密钥</button><button class="primary" type="submit">保存连接</button></div>
+  </form>
+</dialog>
+
+<dialog id="project-dialog">
+  <form id="project-form">
+    <div class="dialog-head"><h2>从新剧本开始</h2><button type="button" class="close" data-close="project-dialog" aria-label="关闭">×</button></div>
+    <p>当前项目会存为本地归档，新项目成为工作台的正式稿。</p>
+    <label for="new-title">项目名</label>
+    <input id="new-title" required maxlength="120" placeholder="例如：雨夜里的来信">
+    <label for="new-source">原始剧本</label>
+    <textarea id="new-source" required rows="5" maxlength="15000"></textarea>
+    <label for="new-constraints">不能改变的设定</label>
+    <textarea id="new-constraints" rows="3" maxlength="6000" placeholder="人物关系、道具状态、不许增加的情节"></textarea>
+    <div class="dialog-actions end"><button type="submit" class="primary">创建项目</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
