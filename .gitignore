@@ -1,0 +1,13 @@
+创作工作台/data/
+评测/results/
+outputs/
+work/
+.env*
+*.pem
+*.key
+*.log
+raw.jsonl
+human_scoring.csv
+__pycache__/
+*.pyc
+.DS_Store
