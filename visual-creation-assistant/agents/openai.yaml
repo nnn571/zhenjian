@@ -1,0 +1,4 @@
+interface:
+  display_name: "视觉创作助手"
+  short_description: "修改剧本、规划分镜与生成图视频提示词，按反馈联动更新项目并保留锁定设定"
+  default_prompt: "使用 $visual-creation-assistant 把这段剧本整理成分镜与图视频提示词，并支持后续局部修改。"
